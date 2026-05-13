@@ -1,0 +1,8 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/hagarashi/yadro/mediastat/cmake_install.cmake",
+		"/home/hagarashi/yadro/mediastat/src/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
