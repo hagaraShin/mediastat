@@ -1,4 +1,5 @@
 #include <boost/asio/io_context.hpp>
+#include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/steady_timer.hpp>
 #include <boost/filesystem/directory.hpp>
 #include <boost/filesystem/exception.hpp>
@@ -18,11 +19,15 @@
 #include <boost/json.hpp>
 #include <memory>
 #include <ostream>
+#include <shared_mutex>
+#include <sstream>
 #include <string>
+#include <thread>
 #include <unordered_set>
 #include <vector>
 
 #include "main.hpp"
+#include "server.hpp"
 
 using boost::asio::io_context;
 using boost::filesystem::path;
@@ -32,11 +37,14 @@ using std::endl;
 using std::ofstream;
 using std::string;
 
+using tcp = boost::asio::ip::tcp;
+
 using namespace std::chrono_literals;
 
-Stats::Stats(path workdir, io_context &io, unsigned long long interval) : timer(io) {
+Stats::Stats(path workdir, io_context &io, unsigned long long interval)
+    : timer(io) {
   this->workdir = workdir;
-  this->schedule();
+  this->first_run();
 }
 
 void Stats::read_new() {
@@ -65,9 +73,6 @@ void Stats::read_new() {
       continue;
     }
   }
-}
-
-void Stats::write(std::ostream &out) {
   boost::json::object res;
   res["images"].emplace_array();
   for (auto img : this->images) {
@@ -81,7 +86,13 @@ void Stats::write(std::ostream &out) {
   for (auto aud : this->audio) {
     res["audio"].as_array().emplace_back(aud);
   }
-  out << res << endl;
+  this->write_lock();
+  this->res_json = res;
+}
+
+void Stats::write(std::ostream &out) {
+  this->write_lock();
+  out << this->res_json << endl;
 }
 
 void Stats::push_path(path p) {
@@ -97,15 +108,28 @@ void Stats::push_path(path p) {
 void Stats::schedule() {
   this->timer.expires_after(std::chrono::seconds(this->seconds));
   this->timer.async_wait([this](const boost::system::error_code &ec) {
+    this->read_new();
+    this->schedule();
+  });
+}
+void Stats::first_run() {
+  this->timer.expires_after(100ms);
+  this->timer.async_wait([this](const boost::system::error_code &ec) {
     ofstream media(this->workdir / ".media_files");
     this->read_new();
     this->write(media);
     this->schedule();
   });
 }
+std::shared_lock<std::shared_mutex> Stats::read_lock() {
+  return std::shared_lock(this->lock_);
+}
+std::unique_lock<std::shared_mutex> Stats::write_lock() {
+  return std::unique_lock(this->lock_);
+}
 
 int main(int argc, char **argv) {
-  io_context io;
+  io_context stat_io;
   path workdir(getenv("HOME"));
   unsigned long long seconds = 5;
   if (argc >= 2) {
@@ -114,8 +138,13 @@ int main(int argc, char **argv) {
   if (argc >= 3) {
     try {
       seconds = std::stoull(argv[2]);
-    } catch (std::exception e) {}
+    } catch (std::exception e) {
+    }
   }
-  auto stats = std::make_shared<Stats>(workdir, io, seconds);
-  io.run();
+  auto stats = std::make_shared<Stats>(workdir, stat_io, seconds);
+  io_context http_io;
+  Server serv(http_io, 1234, stats);
+  std::thread http([&] { http_io.run(); });
+  std::thread http2([&] { http_io.run(); });
+  stat_io.run();
 }

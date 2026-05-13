@@ -9,6 +9,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
   "/home/hagarashi/yadro/mediastat/src/main.cpp" "src/CMakeFiles/mediastat.dir/main.cpp.o" "gcc" "src/CMakeFiles/mediastat.dir/main.cpp.o.d"
+  "/home/hagarashi/yadro/mediastat/src/server.cpp" "src/CMakeFiles/mediastat.dir/server.cpp.o" "gcc" "src/CMakeFiles/mediastat.dir/server.cpp.o.d"
   "" "bin/mediastat" "gcc" "src/CMakeFiles/mediastat.dir/link.d"
   )
 

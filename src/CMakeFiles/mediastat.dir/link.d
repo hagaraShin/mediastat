@@ -3,6 +3,7 @@
   /usr/lib/gcc/x86_64-pc-linux-gnu/15.2.1/../../../../lib/crti.o \
   /usr/lib/gcc/x86_64-pc-linux-gnu/15.2.1/crtbeginS.o \
   CMakeFiles/mediastat.dir/main.cpp.o \
+  CMakeFiles/mediastat.dir/server.cpp.o \
   /usr/lib/libboost_filesystem.so.1.91.0 \
   /usr/lib/libboost_json.so.1.91.0 \
   /usr/lib/libboost_container.so.1.91.0 \
@@ -41,6 +42,8 @@
 /usr/lib/gcc/x86_64-pc-linux-gnu/15.2.1/crtbeginS.o:
 
 CMakeFiles/mediastat.dir/main.cpp.o:
+
+CMakeFiles/mediastat.dir/server.cpp.o:
 
 /usr/lib/libboost_filesystem.so.1.91.0:
 

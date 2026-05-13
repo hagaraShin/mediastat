@@ -1,18 +1,26 @@
 #pragma once
-#include <boost/asio/io_context.hpp>
-#include <boost/asio/steady_timer.hpp>
+#include <boost/asio.hpp>
 #include <boost/filesystem.hpp>
+#include <boost/json/value.hpp>
+#include <boost/thread.hpp>
+#include <mutex>
+#include <shared_mutex>
 #include <string>
 #include <unordered_set>
 #include <vector>
 
 class Stats : public std::enable_shared_from_this<Stats> {
 public:
-  Stats(boost::filesystem::path workdir, boost::asio::io_context &io, unsigned long long interval);
+  Stats(boost::filesystem::path workdir, boost::asio::io_context &io,
+        unsigned long long interval);
   void write(std::ostream &out);
   void read_new();
   void schedule();
+  void first_run();
   void run();
+  void write_string(std::string &out);
+  std::shared_lock<std::shared_mutex> read_lock();
+  std::unique_lock<std::shared_mutex> write_lock();
 
 private:
   boost::asio::steady_timer timer;
@@ -20,6 +28,8 @@ private:
   std::vector<std::string> video, audio, images;
   void push_path(boost::filesystem::path p);
   unsigned long long seconds;
+  std::shared_mutex lock_;
+  boost::json::value res_json;
 };
 
 const std::unordered_set<std::string> video_extensions{
